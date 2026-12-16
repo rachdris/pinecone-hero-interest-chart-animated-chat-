@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinecone | Compound growth</title>
+<!-- Optional brand font. The page also works offline with system fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&amp;display=swap" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --cardinal:#8c1515; --teal:#0e6b78; --ink:#13242e; --muted:#4b616e;
+    --ease:cubic-bezier(.25,.8,.25,1); --line:rgba(19,36,46,.2);
+  }
+  * {box-sizing:border-box}
+  body,h1,p,figure {margin:0}
+  body {background:#e9eef2;color:var(--ink);font:400 17px/1.45 "Source Sans 3",system-ui,sans-serif}
+  input,button {font:inherit;color:inherit}
+  button {background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  input {min-width:0}
+  :focus-visible {outline:3px solid var(--teal);outline-offset:4px}
+  button:active {transform:scale(.975)}
+  svg {display:block;flex-shrink:0}
+  .symbols {position:absolute;width:0;height:0;overflow:hidden}
+  .sr-only {position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+  [hidden] {display:none!important}
+  .frame {background:white;max-width:1280px;margin:auto}
+  .univ {background:var(--cardinal);color:white;font-weight:700;font-size:13px;padding:6px 32px}
+  nav,.identity,.brand,.links {display:flex;align-items:center}
+  nav {justify-content:space-between;gap:18px;padding:14px 32px;border-bottom:1px solid #e4e9ec}
+  .identity {gap:40px}
+  .brand {gap:8px;font-weight:900;font-size:19px;letter-spacing:.02em;color:var(--cardinal)}
+  .links {gap:28px;font-size:15px;font-weight:600}
+  .primary {border-radius:9px;background:var(--cardinal);color:#fff;font-weight:700;font-size:15px;padding:9px 18px;transition:background .2s,transform .18s}
+  .primary:hover {background:#741011}
+  .nav-search {font-size:14px}
+  .hero {
+    --gutter:clamp(32px,4.9vw,64px);
+    position:relative;isolation:isolate;min-height:640px;padding:66px var(--gutter) 56px;
+    display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);
+    align-items:center;gap:clamp(28px,3vw,42px);
+    background:linear-gradient(115deg,#e2f3ec 0%,#eaf2f4 45%,#e4ecf6 100%);
+  }
+  .left {display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+  .left > * {grid-area:1/1;min-width:0}
+  .home,.intro {display:flex;flex-direction:column;align-items:flex-start}
+  .home {gap:20px}
+  .eyebrow,.field-label,.demo label,.demo .field-label {
+    text-transform:uppercase;letter-spacing:.07em;line-height:1.32;font-weight:800;font-size:12px;color:var(--muted)
+  }
+  .eyebrow {font-size:13px;color:var(--cardinal);max-width:100%}
+  h1,.question {font-weight:900;letter-spacing:-.036em;line-height:1.02;text-wrap:balance}
+  h1 {font-size:clamp(48px,5.35vw,70px)}
+  h1 span,.question strong {color:var(--teal);font-weight:inherit}
+  .sub {font-size:clamp(18px,1.6vw,20px);line-height:1.45;max-width:31ch;text-wrap:pretty}
+  .search {display:flex;align-items:center;gap:10px;width:min(100%,440px);background:white;border-radius:12px;padding:6px 6px 6px 16px;box-shadow:0 6px 20px rgba(19,36,46,.08)}
+  .search:focus-within {outline:2px solid var(--teal);outline-offset:3px}
+  .search input {flex:1;outline:0;border:0;background:transparent;font-size:16px}
+  .search input::placeholder {color:var(--muted);opacity:1}
+  .chips {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600;color:var(--muted)}
+  .chips button {padding:6px 13px;background:white;border-radius:99px;color:var(--ink);font-weight:700;box-shadow:0 2px 8px rgba(19,36,46,.06)}
+  .chips button:hover {color:var(--teal);box-shadow:0 2px 8px rgba(19,36,46,.13)}
+
+  /* Opening question and demonstration */
+  .intro {position:relative;gap:32px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px);transition:opacity .32s,transform .42s var(--ease),visibility 0s .42s}
+  .playing .intro {visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:none}
+  .question {font-size:clamp(44px,4.6vw,58px);max-width:17ch}
+  .question .letter {visibility:hidden}
+  .question .letter.shown {visibility:visible}
+  .question .typing::after {content:'';position:absolute;width:.058em;min-width:2px;height:.86em;margin:.1em 0 0 .035em;background:var(--teal)}
+  .question strong {color:inherit;transition:color .38s}
+  .ready .question strong {color:var(--teal)}
+  .demo {position:relative;width:min(100%,338px);opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .38s,transform .45s var(--ease)}
+  .ready .demo {opacity:1;visibility:visible;transform:none}
+  .demo-list {display:grid;gap:15px}
+  .demo-row {min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 0 7px;border-bottom:1.5px solid var(--line)}
+  .demo-row.active {border-color:var(--teal)}
+  .demo-val {color:var(--teal);font-size:clamp(21px,2.1vw,28px);font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .demo-val:empty::before {content:attr(data-placeholder);color:#72878d;font-weight:600}
+  .demo-row.active .demo-val::after {content:'';position:absolute;height:1em;margin:.18em 0 0 3px;border-right:2px solid var(--ink)}
+  #watch {font-size:17px;padding:12px 20px;gap:14px;margin-top:24px;position:relative}
+  #watch.pressed {transform:scale(.95);background:#6d0e0e}
+  .demo-cursor {pointer-events:none;position:absolute;opacity:0;left:0;top:0;transition:transform .36s var(--ease),opacity .16s;filter:drop-shadow(0 2px 2px #12222c2e)}
+  .demo-cursor.visible {opacity:1}
+  .transport {position:absolute;z-index:3;top:16px;right:var(--gutter);display:flex;gap:18px;align-items:center}
+  .text-btn {font-size:14px;line-height:1.3;min-height:38px;font-weight:700;color:var(--cardinal)}
+  .text-btn:hover {text-decoration:underline;text-underline-offset:4px}
+  #pause {color:var(--muted)}
+  .playing .home {pointer-events:none;visibility:hidden}
+  .home > * {transition:opacity .45s var(--ease),transform .54s var(--ease)}
+  .home > :nth-child(2) {transition-delay:.055s}
+  .home > :nth-child(3) {transition-delay:.11s}
+  .home > :nth-child(4) {transition-delay:.16s}
+  .home > :nth-child(5) {transition-delay:.21s}
+  .playing .home > * {transition:none;opacity:0;transform:translateY(13px)}
+
+  /* The editable assumptions occupy one light row above the chart. */
+  .growth {position:relative;min-width:0;align-self:center;font-variant-numeric:tabular-nums}
+  .controls {display:grid;align-items:center;grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,.75fr) auto;column-gap:clamp(12px,1.6vw,26px);transition:opacity .48s .08s,transform .6s var(--ease)}
+  .playing .controls {opacity:0;visibility:hidden;transform:translate(-14px,8px);transition:none}
+  .control {position:relative;display:flex;flex-direction:column;min-width:0;gap:3px;cursor:text}
+  .control .field-label {white-space:nowrap}
+  .control input {width:100%;padding:0 0 5px;color:var(--teal);font-size:clamp(20px,1.85vw,24px);line-height:1.3;font-weight:800;letter-spacing:-.02em;border:0;border-radius:0;background:transparent;border-bottom:1.5px solid rgba(14,107,120,.35);outline:0;font-variant-numeric:tabular-nums}
+  .control input:hover,.control input:focus {border-color:var(--teal);box-shadow:0 1px 0 var(--teal)}
+  .control input:focus {background:#ffffff65}
+  .control input[aria-invalid=true] {border-color:var(--cardinal);box-shadow:0 1px 0 var(--cardinal)}
+  .control input.long {font-size:17px;line-height:1.65}
+  #replay {gap:6px;min-width:38px}
+  #replay:hover svg {transform:rotate(-35deg)}
+  #replay svg {transition:transform .25s}
+  #fieldError {min-height:20px;font-size:13px;font-weight:700;color:var(--cardinal);padding-top:3px}
+  .stage {transition:transform .56s var(--ease),opacity .55s;position:relative}
+  .playing .stage {transform:translateY(-35px)}
+  .playing:not(.axes) .stage {opacity:0;transition:none}
+  .plot {position:relative;border-radius:5px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .playing .plot {pointer-events:none;cursor:default}
+  .chart {width:100%;height:clamp(308px,27vw,356px);display:block;overflow:visible}
+  .chart text {font-family:inherit;font-size:13px;font-weight:600;fill:var(--muted)}
+  .chart .gridline {stroke:#213f4c;stroke-opacity:.105;stroke-width:1}
+  .chart .axis {stroke:#193b4a;stroke-opacity:.38}
+  #total {font-size:36px;font-weight:900;letter-spacing:-.035em;fill:var(--cardinal)}
+  #when {font-size:12px;font-weight:800;letter-spacing:.065em;text-transform:uppercase}
+  .readout text {paint-order:stroke;stroke:#e7eff4;stroke-width:4px;stroke-linejoin:round}
+  #curve {stroke:var(--cardinal);stroke-width:3.6;stroke-linejoin:round;stroke-linecap:round;fill:none}
+  #probe {fill:var(--cardinal);stroke:#f6fafb;stroke-width:2}
+  #readout {transition:opacity .28s ease}
+  .tracing #readout {opacity:0;transition-duration:.16s}
+  #pulse {transform-origin:0 0;fill:none;stroke:var(--cardinal);stroke-width:1.25;opacity:0}
+  .playing .is-moving #pulse {animation:pulse 1.25s ease-out infinite}
+  @keyframes pulse {from {transform:scale(.65);opacity:.55} to {transform:scale(1.9);opacity:0}}
+  .paused * {animation-play-state:paused!important}
+  #pine {opacity:0;transform:scale(.25);transform-origin:0 0}
+  #lead {opacity:1}
+  .complete #pine {opacity:1;transform:scale(1);transition:transform .58s cubic-bezier(.25,1.65,.44,1),opacity .25s}
+  .complete #lead {opacity:0;transition:opacity .24s}
+  .inspect #pine {opacity:.56;transition:none}
+  .insight {margin-top:12px;text-align:center;text-wrap:balance;font-size:clamp(16px,1.4vw,18px);color:var(--ink);font-weight:600;line-height:1.35;transition:opacity .45s,transform .45s var(--ease)}
+  .insight b {font-weight:800;color:var(--cardinal)}
+  .playing:not(.earned) .insight {opacity:0;transform:translateY(8px);transition:none}
+  .note {color:var(--muted);font-size:13px;line-height:1.45;margin-top:6px;text-align:center;text-wrap:balance}
+  .noanimate * {transition:none!important;animation:none!important}
+  @media(max-width:1100px){
+    .control .field-label {font-size:11px;letter-spacing:.045em}
+    .controls {column-gap:14px}
+    #replay span {display:none}
+    .chips {font-size:13px;gap:6px}
+    .chips button {padding:6px 10px}
+    .insight {max-width:32ch;margin-inline:auto}
+    .search {padding-left:12px;gap:7px}
+    .search .primary {padding:9px 14px}
+  }
+  @media(max-width:899px){
+    .hero {grid-template-columns:minmax(0,1fr);justify-items:center;gap:34px;padding:48px 32px 42px}
+    .left,.growth {width:min(100%,580px)}
+    .home {gap:15px}
+    h1 {font-size:clamp(42px,8.2vw,57px)}
+    .question {font-size:clamp(36px,7vw,48px);max-width:18ch}
+    .intro {gap:22px}
+    .demo {width:100%}
+    .demo-list {grid-template-columns:minmax(0,1.32fr) minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+    .demo-row {flex-direction:column;gap:4px;align-items:flex-start}
+    .demo-val {font-size:22px}
+    .demo-cursor {display:none}
+    #watch {margin-top:18px;font-size:16px;padding:10px 16px}
+    .chart {height:300px}
+    .playing .stage {transform:translateY(-64px)}
+    .control .field-label {font-size:12px}
+    .transport {top:8px;right:32px}
+    .insight {max-width:none}
+    #replay span {display:inline}
+    .sub {max-width:40ch}
+  }
+  @media(max-width:719px){
+    .links {display:none}
+    .univ {padding:5px 22px;font-size:12px}
+    nav {padding:10px 22px}
+    .nav-search {padding:8px 16px}
+  }
+  @media(max-width:540px){
+    .hero {padding:42px 21px 32px;gap:28px}
+    .transport {right:20px;gap:14px;top:5px}
+    .eyebrow {font-size:11px;letter-spacing:.06em}
+    .home {gap:14px}
+    h1 {font-size:clamp(34px,10.6vw,49px)}
+    .sub {font-size:17px}
+    .search {padding:5px 5px 5px 10px}
+    .search .primary {padding:8px 12px;font-size:14px}
+    .chips {gap:6px;font-size:12px}
+    .chips button {padding:6px 10px}
+    .intro {gap:20px}
+    .question {font-size:clamp(32px,9.25vw,42px)}
+    .demo-list {gap:9px}
+    .demo-val {font-size:clamp(16px,5vw,22px)}
+    .demo-val.long {font-size:15px}
+    .demo .field-label,.control .field-label {font-size:10px;letter-spacing:.035em;white-space:nowrap}
+    .control input {font-size:19px;line-height:1.4}
+    .control input.long {font-size:15px;line-height:1.77}
+    .controls {column-gap:12px;grid-template-columns:minmax(0,1.45fr) minmax(0,1.1fr) minmax(0,.65fr) 35px}
+    #replay span {display:none}
+    .chart {height:clamp(222px,68vw,292px)}
+    .chart text {font-size:11.5px}
+    #when {font-size:10.5px}
+    .insight {font-size:16px;max-width:31ch;margin-top:10px}
+    .note {font-size:12px}
+    .playing .stage {transform:translateY(-62px)}
+  }
+  @media(max-width:365px){
+    .hero {padding-inline:15px}
+    .univ,nav {padding-inline:15px}
+    .controls {column-gap:8px}
+    .control .field-label,.demo .field-label {font-size:9px}
+    .control input.long,.demo-val.long {font-size:13px}
+    .search svg {display:none}
+    .chips button {padding:5px 8px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+    #replay {display:none}
+    .controls {grid-template-columns:1.3fr 1fr .7fr}
+  }
+</style>
+</head>
+<body>
+<!-- A vector drawing of the mark in the supplied Pinecone recording. -->
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="cone" viewBox="64 44 374 455">
+    <g fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+      <path d="M251 48Q231 63 218 84Q235 94 251 110Q266 94 284 84Q272 64 251 48Z"/>
+      <path d="M170 93Q206 101 233 130Q215 143 203 160Q183 147 161 139Q161 116 170 93ZM332 93Q296 101 268 130Q286 143 298 160Q318 147 340 139Q340 116 332 93Z"/>
+      <path d="M122 157Q161 162 189 181Q178 202 172 226Q146 216 119 213Q114 186 122 157ZM380 157Q341 162 313 181Q324 202 330 226Q356 216 383 213Q388 186 380 157Z"/>
+      <path d="M251 151Q207 185 196 238L210 247Q229 228 251 215Q273 228 291 247L305 238Q295 185 251 151Z"/>
+      <path d="M91 237Q148 236 194 268Q181 288 173 311Q137 297 96 298Q87 272 91 237ZM411 237Q354 236 308 268Q321 288 329 311Q365 297 406 298Q415 272 411 237Z"/>
+      <path d="M251 246Q211 276 197 322Q227 339 251 365Q275 339 305 322Q291 276 251 246Z"/>
+      <path d="M68 328C171 306 272 387 275 492C166 512 72 432 68 328ZM267 385Q326 309 434 328Q430 450 301 491Q297 433 267 385Z"/>
+    </g>
+  </symbol>
+</svg>
+<div class="frame">
+  <div class="univ">Stanford University</div>
+  <nav aria-label="Main">
+    <div class="identity">
+      <div class="brand"><svg width="23" height="28" aria-hidden="true"><use href="#cone" width="23" height="28"/></svg>PINECONE</div>
+      <div class="links"><span>Topics</span><span>Tools</span><span>About</span></div>
+    </div>
+    <button type="button" class="primary nav-search" id="navSearch">Search</button>
+  </nav>
+
+  <main class="hero noanimate" id="hero">
+    <div class="transport" id="transport" hidden>
+      <button type="button" class="text-btn" id="pause">
+        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path id="pauseIcon" fill="currentColor" d="M3 1h4v14H3zM10 1h4v14h-4z"/></svg>
+        <span id="pauseText">Pause</span>
+      </button>
+      <button type="button" class="text-btn" id="skip">Skip intro
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="left">
+      <section class="intro" id="intro" aria-hidden="true" inert>
+        <p class="question" id="question" aria-label="How much could my savings grow?">How much could my <strong>savings grow?</strong></p>
+        <div class="demo" id="demo">
+          <div class="demo-list" aria-hidden="true">
+            <div class="demo-row"><span class="field-label">Savings</span><span class="demo-val" data-placeholder="$0"></span></div>
+            <div class="demo-row"><span class="field-label">Annual rate</span><span class="demo-val" data-placeholder="0%"></span></div>
+            <div class="demo-row"><span class="field-label">Time period</span><span class="demo-val" data-placeholder="0 years"></span></div>
+          </div>
+          <button id="watch" type="button" class="primary">Watch it grow
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 15 8 9l4 3 6-8M12 4h6v6"/></svg>
+          </button>
+          <svg id="cursor" class="demo-cursor" width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 2.5v17.2l4.6-4.3 3.2 7 3-1.4-3.2-6.8h6.3z" fill="#13242E" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </section>
+      <section class="home" id="home" aria-labelledby="title">
+        <p class="eyebrow">From Stanford’s Initiative for Financial Decision-Making</p>
+        <h1 id="title">Money questions,<br><span>answered.</span></h1>
+        <p class="sub">Clear, research-based answers from Stanford for the money decisions you’re making now.</p>
+        <form class="search" role="search" id="siteSearch">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+          <input id="query" type="search" aria-label="Search" placeholder="Search a money question, topic or tool">
+          <button type="submit" class="primary">Search</button>
+        </form>
+        <div class="chips">Try <button type="button">Emergency fund</button><button type="button">401(k) match</button><button type="button">Rent or buy</button><button type="button">Credit score</button></div>
+      </section>
+    </div>
+
+    <section class="growth" aria-label="Compound interest calculator">
+      <div id="controls" class="controls" role="group" aria-label="Edit the example">
+        <label class="control"><span class="field-label">Savings</span>
+          <input type="text" id="savings" aria-label="Starting savings in dollars" aria-describedby="fieldError" autocomplete="off" inputmode="decimal" value="$10,000" maxlength="17" spellcheck="false">
+        </label>
+        <label class="control"><span class="field-label">Annual rate</span>
+          <input type="text" id="rate" aria-label="Annual interest rate in percent" aria-describedby="fieldError" autocomplete="off" inputmode="decimal" value="5%" maxlength="9" spellcheck="false">
+        </label>
+        <label class="control"><span class="field-label">Years</span>
+          <input type="text" id="years" aria-label="Number of years" aria-describedby="fieldError" autocomplete="off" inputmode="numeric" value="35" maxlength="3" spellcheck="false">
+        </label>
+        <button type="button" class="text-btn" id="replay" aria-label="Replay with these values" title="Replay with these values">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg><span>Replay</span>
+        </button>
+      </div>
+      <p id="fieldError" role="alert"></p>
+      <figure class="stage">
+        <div id="plot" class="plot" tabindex="0" role="slider" aria-label="Explore the balance by year" aria-valuemin="0" aria-valuemax="35" aria-valuenow="35" aria-describedby="instructions">
+          <svg id="chart" class="chart" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="interestFill" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#aa3131" stop-opacity=".36"/>
+                <stop offset=".6" stop-color="#b43c3c" stop-opacity=".16"/>
+                <stop offset="1" stop-color="#b43c3c" stop-opacity=".045"/>
+              </linearGradient>
+              <linearGradient id="savingsFill" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#0e6b78" stop-opacity=".21"/>
+                <stop offset="1" stop-color="#0e6b78" stop-opacity=".105"/>
+              </linearGradient>
+              <clipPath id="reveal"><rect id="window" x="0" y="0"/></clipPath>
+            </defs>
+            <g id="axes"></g>
+            <g id="series" clip-path="url(#reveal)">
+              <rect id="deposit" fill="url(#savingsFill)"/>
+              <path id="interest" fill="url(#interestFill)"/>
+              <path id="baseline" stroke="#0e6b78" stroke-width="2" fill="none"/>
+              <path id="curve"/>
+            </g>
+            <path id="guide" fill="none" stroke="#8c1515" stroke-opacity=".45" stroke-width="1.25" stroke-dasharray="3 4"/>
+            <g id="endpoint" color="#8c1515">
+              <g id="lead">
+                <circle id="pulse" r="9"/>
+                <circle r="11" fill="#8c1515" fill-opacity=".11"/>
+                <circle r="6.5" fill="#8c1515" stroke="white" stroke-width="2.6"/>
+              </g>
+              <g id="pine">
+                <circle r="19.5" fill="#f8fbfc" stroke="#8c1515" stroke-width="1" stroke-opacity=".15"/>
+                <use href="#cone" x="-11.5" y="-14" width="23" height="28"/>
+              </g>
+            </g>
+            <circle id="probe" r="6" display="none"/>
+            <g id="readout" class="readout" text-anchor="middle">
+              <text id="total"></text>
+              <text id="when" y="18"></text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          <p class="insight"><b id="gain">$45,160 earned in interest.</b> <span id="extra">Without adding another dollar.</span></p>
+          <p class="note">Hypothetical example with a fixed rate, compounded annually.</p>
+          <span class="sr-only" id="instructions">Use the arrow keys to move by year, Home for the start and End for the final balance. You can also point or drag across the graph.</span>
+          <span class="sr-only" id="summary" aria-live="polite" aria-atomic="true"></span>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+</div>
+<noscript><p>Enable JavaScript to explore the compound interest calculator.</p></noscript>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const hero = $('hero'), plot = $('plot'), chart = $('chart');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const inputs = [$('savings'), $('rate'), $('years')];
+  const config = {savings:10000, rate:5, years:35};
+  const usd = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',maximumFractionDigits:0});
+  const cents = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+  const compact = new Intl.NumberFormat('en-US', {notation:'compact',maximumFractionDigits:1});
+  const balance = y => config.savings * Math.pow(1 + config.rate / 100, y);
+  const clamp = (v,lo,hi) => Math.min(hi,Math.max(lo,v));
+  const round = n => Math.round(n*100)/100;
+  const yearName = n => n===0 ? 'Today' : 'Year ' + n;
+  const money = v => (config.savings < 100 || (v > 0 && v < 1) ? cents : usd).format(v);
+  const brief = v => v >= 1e15 ? '$'+v.toExponential(2).replace('e+','e') : '$'+compact.format(v).replace('K','k');
+  const result = v => v >= 1e10 ? brief(v) : money(v);
+  const displayValues = () => [cents.format(config.savings),config.rate+'%',String(config.years)];
+  function attrs(el,values) {
+    for (const [key,value] of Object.entries(values)) el.setAttribute(key,value);
+  }
+  function setAvailable(el,available) {
+    el.inert = !available;
+    el.setAttribute('aria-hidden', String(!available));
+  }
+  function showGain(year) {
+    const gain = balance(year)-config.savings;
+    $('gain').textContent = result(gain)+' earned in interest.';
+    $('extra').textContent = year===0 ? 'This is your starting balance.' :
+      gain > 0 ? 'Without adding another dollar.' : 'The starting balance stays the same.';
+  }
+  function setSummary() {
+    const final = balance(config.years), gain = final - config.savings;
+    showGain(config.years);
+    $('summary').textContent = 'Starting with '+cents.format(config.savings)+' at '+config.rate+'% compounded annually, the balance after '+
+      config.years+(config.years===1?' year':' years')+' would be '+money(final)+', including '+money(gain)+' in interest.';
+  }
+
+  // Only the clip edge and the leading dot move from frame to frame.
+  // Rebuild the line and ticks when the numbers or available space change.
+  let geometry, playedYear=0, selectedYear=null, playing=false, paused=false;
+  function tickStep(minimum) {
+    const unit = 10 ** Math.floor(Math.log10(minimum));
+    return unit * ([1,1.25,1.5,2,2.5,3,4,5,6,8,10].find(m => m*unit >= minimum) || 10);
+  }
+  function resizeChart() {
+    const w = chart.clientWidth, h = chart.clientHeight;
+    if (!w || !h) return;
+    const small = w < 410, yrs = config.years, end = balance(yrs);
+    const step = tickStep(Math.max(1,end) / 4), ceiling = step * 4;
+    const ticks = [0,1,2,3,4].map(i => i*step);
+    const tickText = ticks.map(v => v < 1000 ? cents.format(v) : brief(v));
+    const left = Math.max(small ? 38 : 48, Math.max(...tickText.map(t => t.length)) * (small?6.7:7.5)+9);
+    const right = w - (small?23:28), top = small?64:78, bottom = h-34;
+    const x = y => left+(right-left)*y/yrs;
+    const y = v => bottom-(bottom-top)*v/ceiling;
+    const point = t => round(x(t))+' '+round(y(balance(t)));
+    geometry = {w,h,small,left,right,top,bottom,x,y};
+    attrs(chart,{viewBox:'0 0 '+w+' '+h});
+    let axes = '';
+    ticks.forEach((v,i) => {
+      const py = round(y(v));
+      axes += '<path class="'+(i?'gridline':'axis')+'" d="M'+left+' '+py+'H'+right+'"/>';
+      axes += '<text x="'+(left-10)+'" y="'+(py+4)+'" text-anchor="end">'+tickText[i]+'</text>';
+    });
+    const maxTicks = Math.max(2,Math.floor((right-left)/(small?53:56)));
+    const interval = [1,2,3,5,10,15,20,25,30,40,50,100].find(n => yrs/n <= maxTicks) || yrs;
+    const years = [0];
+    for(let yr=interval;yr<yrs;yr+=interval){
+      if (x(yrs)-x(yr)>44) years.push(yr);
+    }
+    years.push(yrs);
+    years.forEach(yr => {
+      const t = yr===0 ? 'Today' : yr===yrs ? yr+(yr===1?' yr':' yrs') : yr;
+      axes += '<text x="'+round(x(yr))+'" y="'+(bottom+24)+'" text-anchor="middle">'+t+'</text>';
+    });
+    $('axes').innerHTML = axes;
+    const startY = round(y(config.savings));
+    attrs($('deposit'),{x:left,y:startY,width:right-left,height:Math.max(0,round(bottom-startY))});
+    $('baseline').setAttribute('d','M'+left+' '+startY+'H'+right);
+    let d = 'M'+point(0);
+    const segments = Math.max(160,yrs*5);
+    for(let i=1;i<=segments;i++) d += 'L'+point(i/segments*yrs);
+    $('curve').setAttribute('d',d);
+    $('curve').setAttribute('display',end===config.savings?'none':'inline');
+    $('interest').setAttribute('d',d+'L'+right+' '+startY+'H'+left+'Z');
+    attrs($('window'),{height:h});
+    plot.setAttribute('aria-valuemax',yrs);
+    paint(playing?playedYear:yrs, selectedYear);
+  }
+
+  function paint(year,explore=null) {
+    if (!geometry) return;
+    const {w,small,left,right,bottom,x,y} = geometry;
+    const yrs = config.years;
+    playedYear = year;
+    const inspect = explore!==null && explore!==yrs;
+    const yearShown = inspect ? explore : year;
+    const v = balance(yearShown), hx=x(yearShown), hy=y(v);
+    const endX=x(year), endY=y(balance(year));
+    const atEnd = year>=yrs;
+    const show = !playing || started;
+    const moving = playing && !atEnd && show;
+    const tracing = moving && year>0;
+    chart.classList.toggle('is-moving',moving);
+    chart.classList.toggle('tracing',tracing);
+    chart.classList.toggle('complete',atEnd);
+    chart.classList.toggle('inspect',inspect);
+    $('window').setAttribute('width', atEnd ? w : endX);
+    $('series').setAttribute('visibility',show?'visible':'hidden');
+    attrs($('endpoint'),{transform:'translate('+endX+' '+endY+')',visibility:show?'visible':'hidden'});
+    attrs($('probe'),{cx:hx,cy:hy,display:inspect?'inline':'none'});
+    $('guide').setAttribute('d', inspect ? 'M'+hx+' '+hy+'V'+bottom : '');
+    const label = $('readout');
+    label.setAttribute('visibility',show?'visible':'hidden');
+    // Show only the start and finish during playback. On demand, visitors
+    // can still explore every year with a pointer or the arrow keys.
+    if (!show || tracing) return;
+    const total = $('total'), when = $('when');
+    const yr = Math.round(yearShown);
+    total.textContent = result(v);
+    when.textContent = yr===0 ? 'Today' : 'Year '+yr+' balance';
+    // Leave enough room for the largest balance at either edge.
+    const maxDigits = Math.max(result(balance(yrs)).length,total.textContent.length);
+    const maxFont = small?30:38;
+    const font = Math.min(maxFont, Math.floor((right-left-18)/(Math.max(maxDigits,6)*.59)));
+    total.style.fontSize = font+'px';
+    const half = Math.max(small?48:59,Math.min((right-left-8)/2,Math.max(6,maxDigits)*font*.291));
+    const pos = yearShown/yrs;
+    const tx = inspect ? Math.max(left+half+4,hx-half-6) : left+half+4+(right-left-2*half-8)*pos;
+    const rightmostYear = clamp((tx+half-left)*yrs/(right-left),0,yrs);
+    const headroom = inspect ? Math.min(hy,y(balance(rightmostYear))) : hy;
+    const ty = Math.max(font+3,headroom-(small?36:40));
+    label.setAttribute('transform','translate('+round(tx)+' '+round(ty)+')');
+    if (!playing) {
+      showGain(yr);
+      attrs(plot,{'aria-valuenow':yr,'aria-valuetext':yearName(yr)+', balance '+money(v)+', '+money(v-config.savings)+' in interest'});
+    }
+  }
+
+  // Use the same values in the demo, the calculator and the growth curve.
+  const prompts = [
+    'Enter savings from $0 to $9,999,999.99.',
+    'Enter an annual rate from 0% to 100%.',
+    'Enter a whole number from 1 to 100 years.'
+  ];
+  const bounds = [[0,9999999.99],[0,100],[1,100]];
+  function parseValue(input,i) {
+    let s = input.value.trim();
+    if (i===0) s=s.replace(/^\$\s*/,'');
+    if (i===1) s=s.replace(/\s*%$/,'');
+    if (i===0 && /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s=s.replaceAll(',','');
+    const pattern = [/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/, /^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/, /^\d+$/][i];
+    const val = Number(s);
+    return pattern.test(s) && val>=bounds[i][0] && val<=bounds[i][1] ? val : null;
+  }
+  function validate() {
+    const vals = inputs.map(parseValue);
+    const first = vals.indexOf(null);
+    inputs.forEach((field,i) => {
+      field.setAttribute('aria-invalid',String(vals[i]===null));
+      field.classList.toggle('long',field.value.length>8);
+    });
+    $('fieldError').textContent = first<0 ? '' : prompts[first];
+    if (first>=0) return false;
+    [config.savings,config.rate,config.years] = vals;
+    selectedYear = null;
+    resizeChart();
+    return true;
+  }
+  function formatInputs() {
+    const vals = displayValues();
+    inputs.forEach((input,i) => {
+      input.value = vals[i];
+      input.classList.toggle('long',input.value.length>8);
+      input.setAttribute('aria-invalid','false');
+    });
+    $('fieldError').textContent = '';
+  }
+  inputs.forEach((input,i) => {
+    input.addEventListener('focus',() => {
+      const val=parseValue(input,i);
+      if (val!==null) input.value=String(val);
+      input.select();
+    });
+    input.addEventListener('input',validate);
+    input.addEventListener('blur',() => {
+      const val=parseValue(input,i);
+      if (val!==null) input.value = [cents.format(val),val+'%',String(val)][i];
+      if(validate()) setSummary();
+    });
+    input.addEventListener('keydown',event => {
+      if(event.key==='Enter') {event.preventDefault(); if(validate()) input.blur();}
+      if(event.key==='Escape') {formatInputs();input.blur();}
+      if(event.key==='ArrowUp' || event.key==='ArrowDown') {
+        event.preventDefault();
+        const now=parseValue(input,i) ?? [config.savings,config.rate,config.years][i];
+        const step=[1000,.25,1][i]*(event.shiftKey?5:1);
+        input.value=String(Number(clamp(now+(event.key==='ArrowUp'?step:-step),...bounds[i]).toFixed(4)));
+        validate();
+      }
+    });
+  });
+
+  function inspectYear(value) {
+    if (playing) return;
+    selectedYear = value===null ? null : clamp(Math.round(value),0,config.years);
+    paint(config.years, selectedYear);
+  }
+  function exploreAt(event) {
+    if(playing || !geometry) return;
+    const box = chart.getBoundingClientRect();
+    const {w,left,right} = geometry;
+    const localX = (event.clientX-box.left)*w/box.width;
+    inspectYear((localX-left)*config.years/(right-left));
+  }
+  plot.addEventListener('pointerdown',event => {
+    if(event.pointerType!=='mouse') plot.setPointerCapture(event.pointerId);
+    exploreAt(event);
+  });
+  plot.addEventListener('pointermove',event => {
+    if(event.pointerType==='mouse' || event.buttons) exploreAt(event);
+  });
+  plot.addEventListener('pointerleave',event => {if(event.pointerType==='mouse') inspectYear(null);});
+  plot.addEventListener('pointercancel',() => inspectYear(null));
+  plot.addEventListener('blur',() => inspectYear(null));
+  document.addEventListener('pointerdown',event => {if(selectedYear!==null && !plot.contains(event.target)) inspectYear(null);});
+  plot.addEventListener('keydown',event => {
+    const here=selectedYear ?? config.years;
+    const keys = {ArrowRight:here+1,ArrowUp:here+1,ArrowLeft:here-1,ArrowDown:here-1,
+      PageUp:here+5,PageDown:here-5,Home:0,End:config.years,Escape:null};
+    if (Object.hasOwn(keys,event.key)) {event.preventDefault();inspectYear(keys[event.key]);}
+  });
+
+  // All times are in milliseconds. Leave a short reading break after each input.
+  const timeline = {
+    typed:2300, form:2470, fill:2860, fieldDuration:610, fieldInterval:870,
+    cursorLead:220, press:5680, start:5960, rise:3690, finish:11000
+  };
+  const rows = [...document.querySelectorAll('.demo-row')];
+  const demoValues = [...document.querySelectorAll('.demo-val')];
+  const question = $('question');
+  const letters = [];
+  for(const container of [question,question.querySelector('strong')]){
+    const source = container.firstChild;
+    const group = document.createDocumentFragment();
+    for(const ch of source.textContent) {
+      const node = document.createElement('span');
+      node.className='letter';node.textContent=ch;group.append(node);letters.push(node);
+    }
+    source.replaceWith(group);
+  }
+  let raf=0,elapsed=0,origin=0,started=false,letterCount=-1,hotRow=-1;
+  let demoStrings=[];
+  function typeTo(count) {
+    if (letterCount===count) return;
+    letterCount=count;
+    letters.forEach((letter,i)=>{
+      letter.classList.toggle('shown',i<count);
+      letter.classList.toggle('typing',i===count-1 && count<letters.length);
+    });
+  }
+  function cursorAt(index) {
+    if (hotRow===index) return;
+    hotRow=index;
+    const cursor=$('cursor');
+    if(index<0) {cursor.classList.remove('visible');return;}
+    const base = $('demo').getBoundingClientRect();
+    const dest = (index<3 ? rows[index] : $('watch')).getBoundingClientRect();
+    const px = dest.left-base.left+dest.width*(index<3 ? .61 : .77);
+    const py = dest.top-base.top+dest.height*.58;
+    cursor.style.transform='translate('+px+'px,'+py+'px)';
+    cursor.classList.add('visible');
+  }
+  function showForm(t) {
+    typeTo(Math.min(letters.length,1+Math.floor(t/timeline.typed*letters.length)));
+    hero.classList.toggle('ready',t>=timeline.form);
+    hero.classList.toggle('axes',t>=950);
+    const phase=t-timeline.fill;
+    const row = Math.floor((phase+timeline.cursorLead)/timeline.fieldInterval);
+    cursorAt(row<0 || t>=timeline.start ? -1 : Math.min(row,3));
+    demoValues.forEach((node,i) => {
+      const v=demoStrings[i];
+      const frac=clamp((phase-timeline.fieldInterval*i)/timeline.fieldDuration,0,1);
+      const next=v.slice(0,Math.ceil(frac*v.length));
+      if(node.textContent!==next) node.textContent=next;
+      rows[i].classList.toggle('active',frac>0 && frac<1);
+    });
+    $('watch').classList.toggle('pressed',t>=timeline.press && t<timeline.press+170);
+  }
+  function growthAt(ms) {
+    const p=clamp(ms/timeline.rise,0,1);
+    return config.years*(p*p*(3-2*p));
+  }
+  function drawFrame(t) {
+    showForm(t);
+    started = t >= timeline.fill+timeline.fieldDuration;
+    const yr = growthAt(t-timeline.start);
+    if (yr!==playedYear || started!==($('endpoint').getAttribute('visibility')==='visible')) paint(yr);
+    hero.classList.toggle('earned', t>=timeline.start+timeline.rise);
+  }
+  function frame(now) {
+    if(!playing || paused) return;
+    elapsed=Math.max(0,now-origin);
+    if(elapsed>=timeline.finish) {finish(false);return;}
+    drawFrame(elapsed);
+    raf=requestAnimationFrame(frame);
+  }
+  function updatePause() {
+    hero.classList.toggle('paused',paused);
+    $('pauseText').textContent=paused?'Resume':'Pause';
+    $('pauseIcon').setAttribute('d',paused?'M3 1l11 7-11 7z':'M3 1h4v14H3zM10 1h4v14h-4z');
+  }
+  function finish(immediate=true) {
+    const moveFocus = $('transport').contains(document.activeElement) || $('intro').contains(document.activeElement);
+    cancelAnimationFrame(raf);
+    playing=paused=false; started=true; selectedYear=null;
+    if (immediate) hero.classList.add('noanimate');
+    hero.classList.remove('playing','paused');
+    hero.classList.add('earned','axes');
+    $('transport').hidden=true;
+    setAvailable($('home'),true);
+    setAvailable($('controls'),true);
+    setAvailable(plot,true);
+    setAvailable($('intro'),false);
+    cursorAt(-1);
+    formatInputs();
+    resizeChart();
+    setSummary();
+    if(immediate){void hero.offsetHeight;hero.classList.remove('noanimate');}
+    if(moveFocus) $('query').focus({preventScroll:true});
+  }
+  function play() {
+    if (reduced.matches) {finish();return;}
+    cancelAnimationFrame(raf);
+    const replaying = document.activeElement===$('replay');
+    hero.classList.add('noanimate');
+    hero.classList.remove('ready','earned','axes');
+    hero.classList.add('playing');
+    $('transport').hidden=false;
+    $('summary').textContent='';
+    playing=true; paused=false; started=false; playedYear=0; selectedYear=null;
+    elapsed=0;hotRow=-1;
+    updatePause();
+    if(replaying) $('pause').focus({preventScroll:true});
+    setAvailable($('intro'),true);
+    setAvailable($('home'),false);
+    setAvailable($('controls'),false);
+    setAvailable(plot,false);
+    demoStrings=displayValues();
+    showGain(config.years);
+    demoStrings[2]+=config.years===1?' year':' years';
+    demoValues.forEach((el,i)=>el.classList.toggle('long',demoStrings[i].length>8));
+    $('cursor').style.transform='translate(70px,65px)';
+    showForm(0);
+    resizeChart();
+    void hero.offsetHeight;
+    hero.classList.remove('noanimate');
+    origin=performance.now();
+    raf=requestAnimationFrame(frame);
+  }
+  $('pause').addEventListener('click',()=>{
+    if(!playing) return;
+    paused=!paused;updatePause();
+    if(paused) cancelAnimationFrame(raf);
+    else {origin=performance.now()-elapsed;raf=requestAnimationFrame(frame);}
+  });
+  $('skip').addEventListener('click',()=>finish());
+  $('watch').addEventListener('click',()=>{
+    if(!playing) return;
+    if(elapsed>=timeline.start){finish();return;}
+    cancelAnimationFrame(raf);
+    elapsed=timeline.press;
+    paused=false;updatePause();
+    origin=performance.now()-elapsed;
+    drawFrame(elapsed);raf=requestAnimationFrame(frame);
+  });
+  $('replay').addEventListener('click',()=>{
+    if(!validate()){inputs.find(f=>f.getAttribute('aria-invalid')==='true')?.focus();return;}
+    play();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && playing) finish();
+  });
+  reduced.addEventListener('change',()=>{if(reduced.matches && playing) finish();});
+  $('navSearch').addEventListener('click',()=>{if(playing) finish();$('query').focus();});
+  // The original header is a prototype with no search service attached.
+  $('siteSearch').addEventListener('submit',event=>{event.preventDefault();$('query').focus();});
+  document.querySelectorAll('.chips button').forEach(button=>button.addEventListener('click',()=>{
+    $('query').value=button.textContent;
+    $('query').focus();
+  }));
+  if (window.ResizeObserver) new ResizeObserver(resizeChart).observe(chart);
+  else window.addEventListener('resize',resizeChart);
+  play();
+})();
+</script>
+</body>
+</html>
